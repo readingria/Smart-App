@@ -134,7 +134,7 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var observationSearchFailed = false;
-
+var summary = null;
     // Start loading after the SMART authorization process returns to this page.
     if (cameBackFromAuth) {
       document.getElementById("signed-out").hidden = true;
@@ -151,7 +151,17 @@
       sessionStorage.clear();
       location.href = "./";
     });
+document.getElementById("create-health-link").addEventListener("click", function() {
+  if (!summary) {
+    document.getElementById("share-status").textContent = "Patient information is not ready yet.";
+    return;
+  }
 
+  createHealthLink(summary).catch(function(error) {
+    document.getElementById("share-status").textContent =
+      error.message || String(error);
+  });
+});
     // Read the signed-in Patient and search for the requested Observation codes.
 // Load the patient and the clinical resources used in the summary.
 function loadPatientRecord(client) {
@@ -251,6 +261,7 @@ function searchResource(client, type, patientId) {
       showQuantity("hdl", data.hdl);
       showQuantity("ldl", data.ldl);
 showClinicalSummary(data);
+      summary = data;
 document.getElementById("loading").hidden = true;
 document.getElementById("record").hidden = false;
 }
@@ -449,6 +460,198 @@ function medicationName(item) {
       node.textContent = "We couldn't load this patient record. " +
         ((error && error.message) || String(error));
     }
+    // Create an encrypted SMART Health Link from the patient's clinical summary.
+async function createHealthLink(data) {
+  var status = document.getElementById("share-status");
+  status.textContent = "Encrypting the summary…";
+
+  var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+  var bundle = ipsBundle(data);
+  var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+  var key = base64url(keyBytes);
+
+  var token = await new jose.CompactEncrypt(
+    new TextEncoder().encode(JSON.stringify(bundle))
+  )
+    .setProtectedHeader({
+      alg: "dir",
+      enc: "A256GCM",
+      cty: "application/fhir+json"
+    })
+    .encrypt(keyBytes);
+
+  status.textContent = "Hosting the encrypted file…";
+
+  var created = await fetch("https://api.vaxx.link/api/shl", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}"
+  });
+
+  if (!created.ok) {
+    throw new Error("Could not create a health link (" + created.status + ").");
+  }
+
+  var shl = await created.json();
+
+  var uploaded = await fetch(
+    "https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/fhir+json",
+        authorization: "Bearer " + shl.managementToken
+      },
+      body: token
+    }
+  );
+
+  if (!uploaded.ok) {
+    throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+  }
+
+  var payload = {
+    url: "https://api.vaxx.link/api/shl/" + shl.id,
+    key: key,
+    label: "International Patient Summary"
+  };
+
+  var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+  var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+
+  var box = document.getElementById("share-link");
+  box.hidden = false;
+  box.value = viewer;
+
+  drawQr(viewer);
+  status.textContent = "Scan this code, or copy the link.";
+}
+    // Display the SMART Health Link as a QR code.
+function drawQr(text) {
+  var holder = document.getElementById("qr");
+  holder.style.display = "block";
+  holder.textContent = "";
+
+  new QRCode(holder, {
+    text: text,
+    width: 240,
+    height: 240,
+    correctLevel: QRCode.CorrectLevel.L
+  });
+}
+    // Assemble the patient's clinical information into an IPS document Bundle.
+function ipsBundle(data) {
+  var patient = data.patient;
+
+  var problems = data.conditions || [];
+  var allergies = data.allergies || [];
+  var medications = data.medications || [];
+  var immunizations = data.immunizations || [];
+
+  var results = [
+    data.height,
+    data.bpPanel,
+    data.systolic,
+    data.diastolic,
+    data.hdl,
+    data.ldl
+  ].filter(Boolean);
+
+  var problemEntries = problems.map(entry);
+  var allergyEntries = allergies.map(entry);
+  var medicationEntries = medications.map(entry);
+  var immunizationEntries = immunizations.map(entry);
+  var resultEntries = results.map(entry);
+
+  var entries = [
+    entry(patient),
+    ...problemEntries,
+    ...allergyEntries,
+    ...medicationEntries,
+    ...immunizationEntries,
+    ...resultEntries
+  ];
+
+  var composition = {
+    resourceType: "Composition",
+    status: "final",
+    type: loinc("60591-5", "Patient summary Document"),
+    subject: { reference: "urn:uuid:" + patient.id },
+    date: new Date().toISOString(),
+    title: "International Patient Summary",
+    author: [{ display: "Clinical Appointment Preparation Dashboard" }],
+    section: [
+      section("Problems", "11450-4", problemEntries),
+      section("Allergies and intolerances", "48765-2", allergyEntries),
+      section("Medications", "10160-0", medicationEntries),
+      section("Immunizations", "11369-6", immunizationEntries),
+      section("Results", "30954-2", resultEntries)
+    ]
+  };
+
+  entries.unshift(entry(composition));
+
+  return {
+    resourceType: "Bundle",
+    type: "document",
+    timestamp: new Date().toISOString(),
+    entry: entries
+  };
+}
+
+// Wrap a FHIR resource as a Bundle entry.
+function entry(resource) {
+  if (!resource.id) resource.id = crypto.randomUUID();
+  return {
+    fullUrl: "urn:uuid:" + resource.id,
+    resource: resource
+  };
+}
+
+// Create a section in the patient summary.
+function section(title, code, entries) {
+  var item = {
+    title: title,
+    code: loinc(code, title)
+  };
+
+  if (entries.length) {
+    item.entry = entries.map(function(resource) {
+      return { reference: resource.fullUrl };
+    });
+  } else {
+    item.emptyReason = { text: "No information available" };
+  }
+
+  return item;
+}
+
+// Create a LOINC-coded concept.
+function loinc(code, display) {
+  return {
+    coding: [{
+      system: "http://loinc.org",
+      code: code,
+      display: display
+    }]
+  };
+}
+    // Encode text or bytes in Base64URL format.
+function base64url(value) {
+  var bytes = typeof value === "string"
+    ? new TextEncoder().encode(value)
+    : value;
+
+  var binary = "";
+  bytes.forEach(function(byte) {
+    binary += String.fromCharCode(byte);
+  });
+
+  return btoa(binary)
+    .replace(/=+$/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+}
   </script>
 </body>
 </html>
