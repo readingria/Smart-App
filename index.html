@@ -262,11 +262,11 @@
     }
 
     // Put a quantity's number and unit together.
-    function formatQuantity(quantity) {
-      if (!quantity || quantity.value == null) return "";
-      return String(quantity.value) +
-        (quantity.unit ? " " + quantity.unit : (quantity.code ? " " + quantity.code : ""));
-    }
+  function formatQuantity(quantity) {
+  if (!quantity || quantity.value == null) return "";
+  return Number(quantity.value).toFixed(1) +
+    (quantity.unit ? " " + quantity.unit : (quantity.code ? " " + quantity.code : ""));
+}
 
     // Display the result date when the Observation includes one.
     function displayDate(observation) {
