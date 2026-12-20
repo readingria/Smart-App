@@ -152,29 +152,38 @@
     });
 
     // Read the signed-in Patient and search for the requested Observation codes.
-    function loadPatientRecord(client) {
-      var patientId = client.patient.id;
+// Load the patient and the clinical resources used in the summary.
+function loadPatientRecord(client) {
+  var patientId = client.patient.id;
 
-      return Promise.all([
-        client.patient.read(),
-        searchObservation(client, patientId, "8302-2"),
-        searchObservation(client, patientId, "85354-9"),
-        searchObservation(client, patientId, "8480-6"),
-        searchObservation(client, patientId, "8462-4"),
-        searchObservation(client, patientId, "2085-9"),
-        searchObservation(client, patientId, "13457-7")
-      ]).then(function(items) {
-        return {
-          patient: items[0],
-          height: latest(items[1]),
-          bpPanel: latest(items[2]),
-          systolic: latest(items[3]),
-          diastolic: latest(items[4]),
-          hdl: latest(items[5]),
-          ldl: latest(items[6])
-        };
-      });
-    }
+  return Promise.all([
+    client.patient.read(),
+    searchResource(client, "Condition", patientId),
+    searchResource(client, "AllergyIntolerance", patientId),
+    searchResource(client, "MedicationRequest", patientId),
+    searchResource(client, "Immunization", patientId),
+    searchObservation(client, patientId, "8302-2"),
+    searchObservation(client, patientId, "85354-9"),
+    searchObservation(client, patientId, "8480-6"),
+    searchObservation(client, patientId, "8462-4"),
+    searchObservation(client, patientId, "2085-9"),
+    searchObservation(client, patientId, "13457-7")
+  ]).then(function(items) {
+    return {
+      patient: items[0],
+      conditions: items[1],
+      allergies: items[2],
+      medications: items[3],
+      immunizations: items[4],
+      height: latest(items[5]),
+      bpPanel: latest(items[6]),
+      systolic: latest(items[7]),
+      diastolic: latest(items[8]),
+      hdl: latest(items[9]),
+      ldl: latest(items[10])
+    };
+  });
+}
 
     // Search only this patient's Observation resources for one requested LOINC code.
     function searchObservation(client, patientId, code) {
