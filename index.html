@@ -250,9 +250,11 @@ function searchResource(client, type, patientId) {
       showQuantity("hdl", data.hdl);
       showQuantity("ldl", data.ldl);
 showClinicalSummary(data);
-      document.getElementById("loading").hidden = true;
-      document.getElementById("record").hidden = false;
-      // Display the additional clinical resources.
+document.getElementById("loading").hidden = true;
+document.getElementById("record").hidden = false;
+}
+
+// Display the additional clinical resources.
 function showClinicalSummary(data) {
   fillClinicalList("conditions-list", data.conditions, function(item) {
     return codeText(item.code);
@@ -262,9 +264,7 @@ function showClinicalSummary(data) {
     return codeText(item.code);
   });
 
-  fillClinicalList("medications-list", data.medications, function(item) {
-    return medicationName(item);
-  });
+  fillClinicalList("medications-list", data.medications, medicationName);
 
   fillClinicalList("immunizations-list", data.immunizations, function(item) {
     return codeText(item.vaccineCode);
@@ -276,13 +276,10 @@ function showClinicalSummary(data) {
   ].filter(Boolean);
 
   fillClinicalList("observations-list", observations, function(item) {
-    return (item.code && item.code.text) ||
-      (item.code && item.code.coding && item.code.coding[0] &&
-       item.code.coding[0].display) || "Observation";
+    return codeText(item.code);
   });
 }
 
-// Populate a clinical list or show that no information was found.
 function fillClinicalList(id, items, label) {
   var list = document.getElementById(id);
   list.textContent = "";
@@ -301,17 +298,19 @@ function fillClinicalList(id, items, label) {
   });
 }
 
-// Get a readable clinical code label.
 function codeText(concept) {
   if (!concept) return "Not specified";
   if (concept.text) return concept.text;
-
   var coding = (concept.coding || [])[0];
   return coding ? (coding.display || coding.code) : "Not specified";
 }
 
-// Get a medication name from a MedicationRequest.
 function medicationName(item) {
+  var concept = item.medicationCodeableConcept;
+  if (concept) return codeText(concept);
+  return item.medicationReference &&
+    item.medicationReference.display || "Not specified";
+}
   var concept = item.medicationCodeableConcept;
   if (concept) return codeText(concept);
 
