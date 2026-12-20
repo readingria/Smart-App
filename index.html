@@ -95,7 +95,35 @@
         </dl>
       </section>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      <section aria-labelledby="summary-heading">
+  <h2 id="summary-heading">Clinical Summary</h2>
+
+  <h3>Conditions</h3>
+  <ul id="conditions-list"></ul>
+
+  <h3>Allergies</h3>
+  <ul id="allergies-list"></ul>
+
+  <h3>Medications</h3>
+  <ul id="medications-list"></ul>
+
+  <h3>Immunizations</h3>
+  <ul id="immunizations-list"></ul>
+
+  <h3>Recent observations</h3>
+  <ul id="observations-list"></ul>
+</section>
+
+<section aria-labelledby="sharing-heading">
+  <h2 id="sharing-heading">Share Patient Summary</h2>
+  <p>Create an encrypted summary and a SMART Health Link.</p>
+  <button id="create-health-link" type="button">Create health link</button>
+  <p id="share-status" class="muted" aria-live="polite"></p>
+  <input id="share-link" type="text" readonly hidden>
+  <div id="qr"></div>
+</section>
+
+<p><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" class="error" role="alert" hidden></p>
