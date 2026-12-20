@@ -1,32 +1,104 @@
-# SMART Patient App
+# Clinical Appointment Preparation Dashboard
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+A clinician-facing SMART on FHIR application that helps organize patient information for appointment preparation. The app retrieves clinical information from a SMART Health IT R4 sandbox and displays patient demographics, recent test results, conditions, allergies, medications, and immunizations in one dashboard. It also includes an additional feature to generate a shareable patient summary using SMART Health Links and a QR code.
 
-## Files
+## Live Application
 
-| File | Purpose |
+[Launch the app](https://readingria.github.io/Smart-App/launch.html)
+
+[GitHub Repository](https://github.com/readingria/Smart-App)
+
+## Main Features
+
+- Patient demographics, including name, date of birth, gender, and age.
+- Recent clinical results, including height, blood pressure, HDL, and LDL.
+- Clinical summary sections for conditions, allergies, medications, and immunizations.
+- Appropriate handling of missing or unavailable information.
+- Generation of an encrypted patient summary and SMART Health Link.
+- QR code for accessing the shared summary through a compatible viewer.
+
+## FHIR Resources
+
+| Resource | Purpose |
 | --- | --- |
-| `index.html` | App home and OAuth redirect target. Shows an International Patient Summary and can create a SMART Health Link. |
-| `launch.html` | Patient standalone launch. Calls `FHIR.oauth2.authorize()`. |
-| `health.html` | Static hosting smoke check. |
-| `.nojekyll` | Serves the files as-is on GitHub Pages. |
-| `README.md` | Publishing instructions and how to sign in. |
+| Patient | Patient demographics and identity |
+| Observation | Height, blood pressure, HDL, and LDL results |
+| Condition | Recorded patient conditions |
+| AllergyIntolerance | Recorded allergies and intolerances |
+| MedicationRequest | Medication information |
+| Immunization | Immunization history |
+| Bundle | Groups the patient summary resources |
+| Composition | Organizes the summary into clinical sections |
 
-## Publish and verify
+### Observation Codes
 
-1. Put these files, including `.nojekyll`, at the root of a GitHub project repository and push them to `main`.
-2. In **Settings → Pages → Build and deployment**, select **Deploy from a branch**, then **main** and **/(root)**. Save.
-3. After deployment, open `launch.html` and sign in as a patient. The app opens `index.html` and shows the summary sections. **Create health link** encrypts the summary, hosts it on the public [SHL demo API](https://api.vaxx.link), and shows a QR code you can scan right away.
+The app uses LOINC codes to retrieve specific observations:
 
-| Page | Default GitHub Pages URL |
-| --- | --- |
-| App, after sign-in | `https://<owner>.github.io/<repo>/` |
-| Health check | `https://<owner>.github.io/<repo>/health.html` |
-| Patient sign-in | `https://<owner>.github.io/<repo>/launch.html` |
+- Height: `8302-2`
+- Blood pressure panel: `85354-9`
+- HDL cholesterol: `2085-9`
+- LDL cholesterol: `13457-7`
 
-These URLs assume a project site with the default domain. A repository named `<owner>.github.io` publishes at `https://<owner>.github.io/`, with the file paths directly under that root. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+## SMART on FHIR Authorization
 
-## Patient sign-in
+The application uses the SMART Health IT R4 sandbox and the `fhirclient` JavaScript library.
 
-`launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
-GitHub Pages deployment configured
+- **Launch type:** Standalone patient launch
+- **FHIR version:** R4
+- **Client ID:** `my_web_app`
+- **Redirect URI:** `index.html`
+- **Authorization:** `FHIR.oauth2.authorize()`
+- **FHIR client initialization:** `FHIR.oauth2.ready()`
+
+The application requests read permissions for:
+
+- `patient/Patient.read`
+- `patient/Condition.read`
+- `patient/AllergyIntolerance.read`
+- `patient/MedicationRequest.read`
+- `patient/Immunization.read`
+- `patient/Observation.read`
+
+The `launch.html` file starts the SMART authorization process. After authorization, the sandbox redirects the user to `index.html`, where the app initializes the FHIR client and retrieves the selected patient's information.
+
+## How to Launch the Application
+
+1. Open the [application launch page](https://readingria.github.io/Smart-App/launch.html).
+2. Select the SMART Health IT R4 sandbox.
+3. Choose a synthetic patient from the sandbox.
+4. Authorize the requested permissions.
+5. The application loads the patient's information and displays the clinical dashboard.
+6. Use the Create Health Link feature to generate a shareable patient summary and QR code.
+
+## Patient Summary Sharing
+
+The application assembles selected patient information into a FHIR document Bundle with a Composition and clinical sections.
+
+The sharing workflow uses:
+
+1. FHIR resources retrieved from the sandbox.
+2. An IPS-style summary structure.
+3. Encryption using JSON Web Encryption (JWE) and AES-256-GCM.
+4. The public SMART Health Link demonstration API to host the encrypted summary.
+5. A SMART Health Link and QR code to access the summary through a compatible viewer.
+
+## Technologies and Standards
+
+- HL7 FHIR R4
+- SMART on FHIR
+- OAuth 2.0 authorization
+- JavaScript, HTML, and CSS
+- LOINC
+- International Patient Summary (IPS) structure
+- SMART Health Links
+- JSON Web Encryption (JWE)
+- QRCode.js
+- GitHub Pages
+
+## Development and Testing Notes
+
+This application was developed and tested using synthetic patient data from the SMART Health IT R4 sandbox.
+
+The SMART Health Link feature uses a public demonstration hosting service. It is intended for educational demonstration and testing, not production use or real patient information.
+
+This application is an educational project and is not intended to replace an electronic health record system or provide clinical decision support.
