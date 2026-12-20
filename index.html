@@ -184,7 +184,18 @@ function loadPatientRecord(client) {
     };
   });
 }
-
+// Retrieve a specific clinical resource for the signed-in patient.
+function searchResource(client, type, patientId) {
+  return client.request(
+    type + "?patient=" + encodeURIComponent(patientId) + "&_count=100"
+  ).then(function(bundle) {
+    return ((bundle && bundle.entry) || [])
+      .map(function(entry) { return entry.resource; })
+      .filter(Boolean);
+  }).catch(function() {
+    return [];
+  });
+}
     // Search only this patient's Observation resources for one requested LOINC code.
     function searchObservation(client, patientId, code) {
       var query = "Observation?patient=" + encodeURIComponent(patientId)
