@@ -136,7 +136,7 @@ The application processes the returned FHIR resources and displays the relevant 
 
 - **Launch type:** Standalone patient launch.
 - **FHIR version:** R4.
-- **FHIR server issuer (`iss`):** The SMART Health IT R4 sandbox. The issuer URL is constructed in `launch.html` using the sandbox launch options. The `sandboxIss` variable constructs the FHIR server issuer URL using the SMART Health IT R4 sandbox address and the standalone launch options. This tells the SMART client which FHIR server to connect to and where to discover its authorization settings.
+- FHIR server issuer (iss): The SMART Health IT R4 sandbox. The sandboxIss variable in launch.html constructs the issuer URL using the sandbox address and standalone launch options. This tells the SMART client which FHIR server to connect to and where to discover its authorization settings.
 - **Client ID:** `my_web_app`.
 - **Redirect URI:** `index.html`.
 - **SMART library:** `fhirclient` JavaScript library, version 3.0.1.
