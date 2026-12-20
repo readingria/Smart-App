@@ -323,13 +323,6 @@ function medicationName(item) {
   return item.medicationReference &&
     item.medicationReference.display || "Not specified";
 }
-  var concept = item.medicationCodeableConcept;
-  if (concept) return codeText(concept);
-
-  return item.medicationReference &&
-    item.medicationReference.display || "Not specified";
-}
-    }
 
     // Display a result's value and unit, or Not recorded if it has no quantity.
     function showQuantity(prefix, observation) {
